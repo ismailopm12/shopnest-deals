@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
 import { products, categories } from '../data/products';
+import { getSession } from '../lib/auth';
 
 const money = (n) => '$' + n.toFixed(2);
 const off = (p) => Math.round((1 - p.price / p.oldPrice) * 100);
@@ -73,7 +74,15 @@ export default function Home() {
   const [countdown, setCountdown] = useState('--:--:--');
   const [email, setEmail] = useState('');
   const [dark, setDark] = useState(true);
+  const [user, setUser] = useState(null);
   const toastTimer = useRef(null);
+
+  useEffect(() => {
+    const s = getSession();
+    if (s) setUser(s.user);
+    const ref = new URLSearchParams(window.location.search).get('ref');
+    if (ref) localStorage.setItem('shopnest-ref', ref);
+  }, []);
 
   useReveal();
 
@@ -162,12 +171,23 @@ export default function Home() {
           <a href="#categories">Categories</a>
           <a href="#products">All Deals</a>
           <a href="#digital">Digital</a>
+          <a href="#refer">Refer & Earn</a>
         </nav>
         <div className="header-actions">
           <button className="icon-btn" onClick={() => setDark(!dark)} aria-label="Toggle theme">{dark ? '☀' : '☾'}</button>
           <button className="icon-btn wish-btn" onClick={() => showToast(wishlist.size ? `♥ ${wishlist.size} item(s) in your wishlist` : 'Tap ♡ on any product to save it')} aria-label="Wishlist">
             ♥{wishlist.size > 0 && <span className="count">{wishlist.size}</span>}
           </button>
+          {user ? (
+            <a className="btn-primary small" href="/account">
+              {(user.user_metadata?.name || user.email).slice(0, 1).toUpperCase()} · Account
+            </a>
+          ) : (
+            <>
+              <a className="btn-ghost small auth-link" href="/login">Log In</a>
+              <a className="btn-primary small auth-link" href="/register">Register</a>
+            </>
+          )}
           <button className="icon-btn burger" onClick={() => setMenu(!menu)} aria-label="Menu">☰</button>
         </div>
       </header>
@@ -322,6 +342,48 @@ export default function Home() {
         <div className="digital-art" aria-hidden="true"><span>AI</span><span>▶</span><span>☁</span><span>📚</span></div>
       </section>
 
+      {/* ---------- DIGITAL SPOTLIGHT ---------- */}
+      <section className="section">
+        <div className="section-head reveal">
+          <p className="eyebrow">💾 Digital spotlight</p>
+          <h2>Domains, Hosting, Software <span className="grad">& Tools</span></h2>
+        </div>
+        <div className="spot-grid">
+          {[
+            ['🌐', 'Domains', '.COM from $6.99/yr with free WHOIS privacy'],
+            ['🖥️', 'Web Hosting', 'NVMe SSD hosting with free SSL & domain'],
+            ['🛡️', 'VPN & Security', 'Premium VPN, antivirus & password managers'],
+            ['🤖', 'AI & Software Tools', 'AI writers, SEO toolkits, website builders'],
+            ['📈', 'Marketing Tools', 'Email marketing, analytics & automation'],
+            ['🎓', 'Courses & E-books', 'Learn web dev, marketing & business online'],
+          ].map(([icon, title, text]) => (
+            <button key={title} className="spot-card reveal" onClick={() => goCat('digital')}>
+              <span>{icon}</span><b>{title}</b><p>{text}</p><em>See deals →</em>
+            </button>
+          ))}
+        </div>
+        <div className="grid digital-grid">
+          {digital.slice(4, 12).map((p) => (
+            <ProductCard key={p.id} p={p} wished={wishlist.has(p.id)} onWish={toggleWish} onQuick={setQuick} />
+          ))}
+        </div>
+      </section>
+
+      {/* ---------- REFER & EARN ---------- */}
+      <section className="refer reveal" id="refer">
+        <p className="eyebrow">🤝 Refer & Earn</p>
+        <h2>Share deals. <span className="grad">Earn rewards.</span></h2>
+        <p className="refer-sub">Create a free account, get your personal referral link, and share it anywhere — WhatsApp, Facebook, Telegram or your own blog.</p>
+        <div className="refer-steps">
+          <div><span>1</span><b>Register free</b><p>Sign up in 30 seconds with your email.</p></div>
+          <div><span>2</span><b>Share your link</b><p>Copy your referral link from your account page.</p></div>
+          <div><span>3</span><b>Earn rewards</b><p>Friends register & shop — you collect rewards.</p></div>
+        </div>
+        <a className="btn-primary" href={user ? '/account' : '/register'}>
+          {user ? '🔗 Get My Referral Link' : '🎉 Create Free Account'}
+        </a>
+      </section>
+
       {/* ---------- NEWSLETTER ---------- */}
       <section className="newsletter reveal">
         <h2>Never miss a <span className="grad">price drop</span> 📬</h2>
@@ -350,7 +412,9 @@ export default function Home() {
             <a href="#top-selling">Top Selling</a>
             <a href="#products">All Deals</a>
             <a href="#digital">Digital Products</a>
-            <a href="#categories">Categories</a>
+            <a href="#refer">Refer & Earn</a>
+            <a href="/login">Log In</a>
+            <a href="/register">Register</a>
           </div>
           <div>
             <h4>Good to know</h4>
